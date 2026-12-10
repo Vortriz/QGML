@@ -1,0 +1,53 @@
+name = "QGML"
+uuid = "b07192c8-6623-4550-9f76-7af2dcc596be"
+authors = ["Rishi Vora <vorarishi22@gmail.com>"]
+
+[deps]
+Bessels = "0e736298-9ec6-45e8-9647-e4fc86a2fe38"
+CairoMakie = "13f3f980-e62b-5c42-98c6-ff1f3baf88f0"
+Combinatorics = "861a8166-3701-5b0c-9a16-15d98fcdc6aa"
+LaTeXStrings = "b964fa9f-0449-5b57-a5c2-d3ea65f4040f"
+LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
+Logging = "56ddb016-857b-54e1-b83d-db4d58db5568"
+Optimisers = "3bd65402-5787-11e9-1adc-39752487f4e2"
+PlutoSerialization = "89dfed0f-77d6-439b-aaac-839db4b25fb8"
+ProgressLogging = "33c8b6b6-d38a-422a-b730-caa89a2f386c"
+QuantumToolbox = "6c2fb7c5-b903-41d2-bc5e-5a7c320b9fab"
+Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
+Statistics = "10745b16-79ce-11e8-11f9-7d13ad32a3b2"
+StatsBase = "2913bbd2-ae8a-5f71-8c99-4fb6c76f3a91"
+Yao = "5872b779-8223-5990-8dd0-5abbb0748c8c"
+YaoPlots = "32cfe2d9-419e-45f2-8191-2267705d8dbc"
+Zygote = "e88e6eb3-aa80-5325-afca-941959d7151f"
+
+[weakdeps]
+CUDA = "052768ef-5323-5732-b1bb-66c8b64840ba"
+TensorBoardLogger = "899adc3e-224a-11e9-021f-63837185c80f"
+
+[sources]
+PlutoSerialization = {rev = "patch-1", url = "https://github.com/aplavin/PlutoSerialization.jl"}
+
+[extensions]
+QGMLCUDAExt = "CUDA"
+QGMLTensorBoardLoggerExt = "TensorBoardLogger"
+
+[compat]
+CUDA = "5"
+JuliaFormatter = "2"
+LinearAlgebra = "1.12.0"
+Logging = "1.11.0"
+PlutoSerialization = "0.1.2"
+Random = "1.11.0"
+Statistics = "1.11.1"
+TensorBoardLogger = "0.1.26"
+
+[extras]
+BenchmarkTools = "6e4b80f9-dd63-53aa-95a3-0cdb28fa8baf"
+DispatchDoctor = "8d63f2c5-f18a-4cf2-ba9d-b3f60fc568c8"
+JET = "c3a54625-cd67-489e-a8e7-0a5a0ff4e31b"
+JuliaFormatter = "98e50ef6-434e-11e9-1051-2b60c6c9e899"
+ProfilePerfetto = "d4e8f2a0-1b3c-4d5e-9f7a-8b6c5d4e3f2a"
+Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+
+[targets]
+test = ["JuliaFormatter", "Test"]

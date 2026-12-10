@@ -1,0 +1,27 @@
+[deps]
+BenchmarkTools = "6e4b80f9-dd63-53aa-95a3-0cdb28fa8baf"
+CUDA = "052768ef-5323-5732-b1bb-66c8b64840ba"
+CairoMakie = "13f3f980-e62b-5c42-98c6-ff1f3baf88f0"
+Dates = "ade2ca70-3891-5945-98fb-dc099432e06a"
+FFTW = "7a1cc6ca-52ef-59f5-83cd-3a7055c09341"
+Hyperopt = "93e5fe13-2215-51db-baaf-2e9a34fb2712"
+LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
+Logging = "56ddb016-857b-54e1-b83d-db4d58db5568"
+Optimisers = "3bd65402-5787-11e9-1adc-39752487f4e2"
+Pluto = "c3e4b0f8-55cb-11ea-2926-15256bba5781"
+PlutoLinks = "0ff47ea0-7a50-410d-8455-4348d5de0420"
+PlutoSerialization = "89dfed0f-77d6-439b-aaac-839db4b25fb8"
+QGML = "b07192c8-6623-4550-9f76-7af2dcc596be"
+QuantumToolbox = "6c2fb7c5-b903-41d2-bc5e-5a7c320b9fab"
+Statistics = "10745b16-79ce-11e8-11f9-7d13ad32a3b2"
+TensorBoardLogger = "899adc3e-224a-11e9-021f-63837185c80f"
+
+[sources]
+PlutoSerialization = {rev = "patch-1", url = "https://github.com/aplavin/PlutoSerialization.jl"}
+QGML = {path = ".."}
+
+[compat]
+LinearAlgebra = "1.12.0"
+Logging = "1.11.0"
+Statistics = "1.11.1"
+TensorBoardLogger = "0.1.26"
