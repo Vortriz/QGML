@@ -1,9 +1,20 @@
 export save
 
+"""
+    @store path data
+
+Serialize `data` to the file at `path` using `PlutoSerialization.serialize`.
+"""
 macro store(path, data)
     return :(open(f -> serialize(f, $(esc(data))), $(esc(path)), "w"))
 end
 
+"""
+    save(save_path::String, ansatz::AbstractAnsatz, config::TrainConfig, params::Matrix{Float64})
+
+Serialize the trained model (`ansatz` and `config`) to `model.jls` and the
+parameter matrix `params` to `params.jls` inside `save_path`.
+"""
 function save(
     save_path::String,
     ansatz::AbstractAnsatz,
@@ -15,6 +26,12 @@ function save(
     return
 end
 
+"""
+    save(save_path::String, plots::Dict{String, CairoMakie.Figure})
+
+Save each `CairoMakie.Figure` in `plots` as an SVG file named `<key>.svg`
+inside `save_path`.
+"""
 function save(
     save_path::String,
     plots::Dict{String, CairoMakie.Figure},
@@ -25,5 +42,20 @@ function save(
 end
 
 # Empty stubs for TensorBoardLogger extension
+
+"""
+    log_hyperparams(tbl, ansatz::AbstractAnsatz, config::TrainConfig, initial_params::AbstractParams)
+
+Log model, training configuration, and initialization hyperparameters to a
+`TensorBoardLogger.TBLogger`. Implemented by the `QGMLTensorBoardLoggerExt`
+extension when `TensorBoardLogger` is loaded.
+"""
 function log_hyperparams end
+
+"""
+    log_optim(tbl, optimizer::Optimisers.AbstractRule)
+
+Log the optimizer configuration to a `TensorBoardLogger.TBLogger`. Implemented by
+the `QGMLTensorBoardLoggerExt` extension when `TensorBoardLogger` is loaded.
+"""
 function log_optim end

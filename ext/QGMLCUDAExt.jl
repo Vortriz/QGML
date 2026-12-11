@@ -6,11 +6,14 @@ using LinearAlgebra: mul!
 using CairoMakie: GridPosition
 using QGML: QGML, Register, AbstractDist, BatchState
 
+# Disallow scalar indexing on GPU arrays to catch unintended host-device transfers
 CUDA.allowscalar(false)
 
+# GPU Register conversion and distribution transfer helpers
 Base.convert(::Type{Register}, x::CuMatrix{ComplexF64}) = x |> BatchedArrayReg |> normalize!
 CUDA.cu(dist::D) where {D <: AbstractDist} = dist.register |> CUDA.cu |> typeof(dist)
 
+# GPU-accelerated IPOT Sinkhorn optimal transport solver (mirrors CPU version in src/losses.jl)
 function QGML.optimal_transport_plan(
     C::CuMatrix{Float64};
     β::Float64=0.05,
@@ -49,6 +52,7 @@ end
 
 # [TODO] port all dist generation natively to CUDA (maybe?)
 
+# Plotting helpers transfer GPU registers to CPU before rendering with Makie/QuantumToolbox
 function _qkr_helper!(
     pos::GridPosition,
     reg::BatchedArrayReg{2, ComplexF64, CuMatrix{ComplexF64}},

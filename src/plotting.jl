@@ -1,5 +1,17 @@
 export plot_loss_history
 
+"""
+    plot_loss_history(loss_history::Vector{Vector{Float64}}; yscale::Function=identity) -> CairoMakie.Figure
+
+Plot the per-epoch training loss history concatenated across all sequential
+training steps, with a horizontal dashed reference line at the mean of the last
+10 epochs of the final step.
+
+# Arguments
+
+  - `loss_history::Vector{Vector{Float64}}`: Loss values per epoch for each step ``t \\in 1:T``.
+  - `yscale::Function=identity`: Y-axis scale function (`identity` or `log10`).
+"""
 function plot_loss_history(
     loss_history::Vector{Vector{Float64}};
     yscale::Function=identity,
@@ -18,6 +30,7 @@ function plot_loss_history(
         ylims!(ax, 0, 1)
     end
 
+    # Concatenate step epoch counts into cumulative iteration ranges
     iter_schedule = length.(loss_history)
     x = cumsum(iter_schedule)
     pushfirst!(x, 0)
@@ -48,6 +61,12 @@ end
 
 export plot_bloch
 
+"""
+    _bloch_helper!(pos::GridPosition, reg::Union{BatchedArrayReg{2, ComplexF64, Transpose{ComplexF64, Matrix{ComplexF64}}}, BatchedArrayReg{2, ComplexF64, Matrix{ComplexF64}}})
+
+Render a batched 1-qubit `Register` onto a `QuantumToolbox.Bloch` sphere at
+grid position `pos`.
+"""
 function _bloch_helper!(
     pos::GridPosition,
     reg::Union{
@@ -74,6 +93,17 @@ function _bloch_helper!(
     QT.render(b; location=pos)
 end
 
+"""
+    plot_bloch(dist::AbstractDist; square::Bool=false) -> CairoMakie.Figure
+
+Plot a 1-qubit state distribution `dist` on the Bloch sphere. Throws a
+`DomainError` if `dist.n_qubits != 1`.
+
+# Arguments
+
+  - `dist::AbstractDist`: 1-qubit distribution to visualize.
+  - `square::Bool=false`: If `true`, enforce a 1:1 aspect ratio and hide axis decorations.
+"""
 function plot_bloch(
     dist::AbstractDist;
     square::Bool=false,
@@ -100,6 +130,12 @@ function plot_bloch(
     return fig
 end
 
+"""
+    plot_bloch(; traj::AbstractTrajectory, title::String, ref_dist::Union{Nothing, AbstractDist}=nothing, ref_label::Union{Nothing, String}=nothing) -> CairoMakie.Figure
+
+Plot each step of a 1-qubit `traj` as a grid of Bloch spheres (up to 5 columns
+per row), optionally appending `ref_dist` with label `ref_label`.
+"""
 function plot_bloch(;
     traj::AbstractTrajectory,
     title::String,
@@ -111,6 +147,7 @@ function plot_bloch(;
     n_steps = is_ref ? length(traj) + 1 : length(traj)
     n_cols = min(n_steps, 5)
     n_rows = ceil(Int, n_steps / n_cols)
+    # Map linear step index t (1-based) to (row, col) in a 5-column grid
     coords(t) = (t - 1) ÷ n_cols + 1, (t - 1) % n_cols + 1
 
     fig = Figure(; size=(400 * n_cols, 400 * n_rows + 50))
@@ -143,6 +180,13 @@ function plot_bloch(;
 end
 
 
+"""
+    plot(::Type{ClusteredDist}; traj::AbstractTrajectory, title::String, ref_dist::Union{Nothing, AbstractDist}=nothing, ref_label::Union{Nothing, String}=nothing) -> CairoMakie.Figure
+
+Plot the Maximum Mean Discrepancy ([`mmd_distance`](@ref)) between each step of
+`traj` and `ref_dist` over time ``t``, with a dashed reference line at the final
+value.
+"""
 function plot(
     ::Type{ClusteredDist};
     traj::AbstractTrajectory,
@@ -184,6 +228,13 @@ function plot(
     return fig
 end
 
+@doc raw"""
+    plot(::Type{CircleDist}; traj::AbstractTrajectory, title::String, ref_dist::Union{Nothing, AbstractDist}=nothing, ref_label::Union{Nothing, String}=nothing) -> CairoMakie.Figure
+
+Plot the ensemble-averaged squared expectation value
+``\overline{\langle Y \rangle^2}`` across `traj` to measure deviation from the
+``X``-``Z`` plane, along with the value of `ref_dist` at the final step.
+"""
 function plot(
     ::Type{CircleDist};
     traj::AbstractTrajectory,
@@ -230,6 +281,12 @@ function plot(
     return fig
 end
 
+@doc raw"""
+    _qkr_helper!(pos::GridPosition, reg::Union{BatchedArrayReg{2, ComplexF64, Transpose{ComplexF64, Matrix{ComplexF64}}}, BatchedArrayReg{2, ComplexF64, Matrix{ComplexF64}}}, title::String)
+
+Plot the ensemble-averaged, peak-centered probability distribution
+``|\psi(p)|^2`` on a logarithmic scale against momentum index ``m`` at `pos`.
+"""
 function _qkr_helper!(
     pos::GridPosition,
     reg::Union{
@@ -249,6 +306,7 @@ function _qkr_helper!(
         yminorticks=IntervalsBetween(10),
     )
 
+    # FFT-ordered momentum indices: [0, 1, ..., dims/2 - 1, -dims/2, ..., -1]
     dims, n = size(reg.state)
     m_vec = [0:(dims/2-1); (-dims/2):-1]
     avg_amplitudes = zeros(Float64, dims)
@@ -267,6 +325,12 @@ function _qkr_helper!(
     )
 end
 
+"""
+    plot(dist::QKRLocalizedDist; title::String) -> CairoMakie.Figure
+
+Plot the ensemble-averaged, peak-centered momentum-space probability distribution
+of a [`QKRLocalizedDist`](@ref).
+"""
 function plot(
     dist::QKRLocalizedDist;
     title::String,
@@ -277,6 +341,12 @@ function plot(
     return fig
 end
 
+"""
+    plot(::Type{QKRLocalizedDist}; traj::AbstractTrajectory, title::String, ref_dist::Union{Nothing, AbstractDist}=nothing, ref_label::Union{Nothing, String}=nothing) -> CairoMakie.Figure
+
+Plot the momentum-space probability distribution for every step of `traj` in a
+grid (up to 5 columns per row), optionally appending `ref_dist`.
+"""
 function plot(
     ::Type{QKRLocalizedDist};
     traj::AbstractTrajectory,
@@ -308,6 +378,12 @@ function plot(
     return fig
 end
 
+"""
+    plot(dist::TFIMDist; title::String) -> CairoMakie.Figure
+
+Plot a kernel density estimate of the [`magnetization`](@ref) ``M`` for a
+single [`TFIMDist`](@ref).
+"""
 function plot(
     dist::TFIMDist;
     title::String,
@@ -332,6 +408,12 @@ function plot(
     return fig
 end
 
+"""
+    plot(::Type{TFIMDist}; traj::AbstractTrajectory, title::String, ref_dist::Union{Nothing, AbstractDist}=nothing, ref_label::Union{Nothing, String}=nothing) -> CairoMakie.Figure
+
+Overlay kernel density estimates of the [`magnetization`](@ref) ``M`` for each
+step ``t`` of `traj`, and optionally `ref_dist`.
+"""
 function plot(
     ::Type{TFIMDist};
     traj::AbstractTrajectory,

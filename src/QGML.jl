@@ -1,3 +1,13 @@
+"""
+    QGML
+
+Quantum Generative Machine Learning (QGML) module for learning and sampling from
+distributions of pure quantum states using parameterized quantum circuits.
+
+Implements Quantum Direct Transport (QuDT), Quantum Denoising Diffusion Probabilistic
+Models (QuDDPM), and Sequential Quantum Direct Transport (S-QuDT) with fidelity-kernel
+Maximum Mean Discrepancy (MMD) and 1-Wasserstein distance objectives.
+"""
 module QGML
 
 using Random
@@ -22,7 +32,11 @@ using ProgressLogging: @progress
 using PlutoSerialization
 
 
-# Module's own RNG
+"""
+    RNG
+
+Module-wide deterministic `Xoshiro` random number generator.
+"""
 const RNG = Xoshiro(6868)
 
 # Order is important
