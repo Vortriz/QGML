@@ -18,9 +18,7 @@ using Yao
 import Zygote
 import Optimisers
 
-using Combinatorics: combinations
 using Bessels: besselj
-using StatsBase
 
 using LaTeXStrings
 using CairoMakie

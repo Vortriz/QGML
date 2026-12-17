@@ -78,8 +78,7 @@ function scramble_circuit(n_qubits::Int64)::ChainBlock{2}
         push!(circuit, put(i => Rz(0)))
     end
 
-    RZZ_combinations = combinations(register, 2)
-    for (i, j) in RZZ_combinations
+    for i in register, j in (i+1):n_qubits
         push!(circuit, RZZ(n_qubits, i, j))
     end
 

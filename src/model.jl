@@ -82,23 +82,11 @@ function train(
 
         @progress for epoch in 1:config.epoch_schedule[t]
             # Sample a batch from current register and target matrix
-            current_reg_batch::Register = reduce(
-                hcat,
-                sample(
-                    eachcol(current_reg.state),
-                    config.batch_size;
-                    replace=false,
-                ),
-            )
+            current_idx = randperm(size(current_reg.state, 2))[begin:config.batch_size]
+            current_reg_batch::Register = current_reg.state[:, current_idx]
 
-            target_matrix_batch = reduce(
-                hcat,
-                sample(
-                    eachcol(target_matrix),
-                    config.batch_size;
-                    replace=false,
-                ),
-            )
+            target_idx = randperm(size(target_matrix, 2))[begin:config.batch_size]
+            target_matrix_batch = target_matrix[:, target_idx]
 
             loss, grads = Zygote.withgradient(current_params) do p
                 output_matrix_batch = apply_pqc(
