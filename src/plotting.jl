@@ -73,6 +73,7 @@ function _bloch_helper!(
         BatchedArrayReg{2, ComplexF64, Transpose{ComplexF64, Matrix{ComplexF64}}},
         BatchedArrayReg{2, ComplexF64, Matrix{ComplexF64}},
     },
+    point_size::Int64,
 )
     b = QT.Bloch()
     points = zeros(Float64, (3, length(reg)))
@@ -88,7 +89,7 @@ function _bloch_helper!(
     end
 
     QT.add_points!(b, points)
-    b.point_size = [3]
+    b.point_size = [point_size]
 
     QT.render(b; location=pos)
 end
@@ -103,10 +104,14 @@ Plot a 1-qubit state distribution `dist` on the Bloch sphere. Throws a
 
   - `dist::AbstractDist`: 1-qubit distribution to visualize.
   - `square::Bool=false`: If `true`, enforce a 1:1 aspect ratio and hide axis decorations.
+  - `background::Bool=true`: If `false`, make the figure background transparent.
+  - `point_size::Int64=3`: Size of the points on the Bloch sphere.
 """
 function plot_bloch(
     dist::AbstractDist;
     square::Bool=false,
+    background::Bool=true,
+    point_size::Int64=3,
 )
     dist.n_qubits != 1 && throw(
         DomainError(
@@ -115,16 +120,25 @@ function plot_bloch(
         ),
     )
 
-    fig = Figure()
-    _bloch_helper!(fig[1, 1], dist.register)
+    fig = if background
+        Figure()
+    else
+        Figure(; backgroundcolor=:transparent)
+    end
+
+    _bloch_helper!(fig[1, 1], dist.register, point_size)
 
     # To make the plot square and remove axes
-    if square == true
+    if square
         ax = Axis(fig[1, 1]; aspect=1)
         hidedecorations!(ax)
         hidespines!(ax)
         colsize!(fig.layout, 1, Aspect(1, 1.0))
         resize_to_layout!(fig)
+
+        if background == false
+            ax.backgroundcolor = :transparent
+        end
     end
 
     return fig
@@ -141,6 +155,7 @@ function plot_bloch(;
     title::String,
     ref_dist::Union{Nothing, AbstractDist}=nothing,
     ref_label::Union{Nothing, String}=nothing,
+    point_size::Int64=3,
 )
     is_ref = !isnothing(ref_dist) && !isnothing(ref_label)
 
@@ -154,7 +169,7 @@ function plot_bloch(;
 
     for (t, dist) in enumerate(traj)
         row, col = coords(t)
-        _bloch_helper!(fig[row, col], dist.register)
+        _bloch_helper!(fig[row, col], dist.register, point_size)
         Label(
             fig[row, col, Top()];
             text=L"\textbf{Step $%$(t-1)$}",
@@ -165,7 +180,7 @@ function plot_bloch(;
 
     if is_ref
         row, col = coords(n_steps)
-        _bloch_helper!(fig[row, col], ref_dist.register)
+        _bloch_helper!(fig[row, col], ref_dist.register, point_size)
         Label(
             fig[row, col, Top()];
             text=L"\textbf{ %$ref_label }",
