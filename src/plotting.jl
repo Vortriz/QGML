@@ -59,13 +59,129 @@ function plot_loss_history(
 end
 
 
+# Bloch sphere rendering derived from QuantumToolbox.jl (QuantumToolboxVisual):
+# https://github.com/qutip/QuantumToolbox.jl
+# Copyright (c) 2022 to 2026 inclusive, QuTiP developers and contributors.
+# SPDX-License-Identifier: BSD-3-Clause
+
 export plot_bloch
 
 """
-    _bloch_helper!(pos::GridPosition, reg::Union{BatchedArrayReg{2, ComplexF64, Transpose{ComplexF64, Matrix{ComplexF64}}}, BatchedArrayReg{2, ComplexF64, Matrix{ComplexF64}}})
+    _draw_bloch_sphere!(lscene::LScene)
 
-Render a batched 1-qubit `Register` onto a `QuantumToolbox.Bloch` sphere at
-grid position `pos`.
+Draw the translucent Bloch sphere surface, coordinate axes, and reference
+longitude/latitude circles onto `lscene`.
+"""
+function _draw_bloch_sphere!(lscene::LScene)
+    radius = 1.0f0
+    sphere_mesh = Sphere(Point3f(0), radius)
+    mesh!(
+        lscene,
+        sphere_mesh;
+        color="#FFDDDD",
+        alpha=0.2,
+        shading=NoShading,
+        transparency=true,
+        rasterize=3,
+    )
+
+    frame_color = "gray"
+    frame_alpha = 0.2
+    frame_width = 1.0
+
+    # X, Y, and Z axes
+    axes = [
+        [Point3f(1.0, 0, 0), Point3f(-1.0, 0, 0)],
+        [Point3f(0, 1.0, 0), Point3f(0, -1.0, 0)],
+        [Point3f(0, 0, 1.0), Point3f(0, 0, -1.0)],
+    ]
+    for pts in axes
+        lines!(lscene, pts; color=frame_color)
+    end
+
+    # Highlight circles for XY and XZ planes
+    φ = range(0, 2π; length=100)
+    lines!(
+        lscene,
+        [Point3f(cos(φi), sin(φi), 0) for φi in φ];
+        color=frame_color,
+        linewidth=frame_width,
+    )
+    lines!(
+        lscene,
+        [Point3f(cos(φi), 0, sin(φi)) for φi in φ];
+        color=frame_color,
+        linewidth=frame_width,
+    )
+
+    # Longitude curves
+    φ_curve = range(0, 2π; length=600)
+    for θi in [1, 2, 3] * π / 4
+        x_line = radius * sin.(φ_curve) .* cos(θi)
+        y_line = radius * sin.(φ_curve) .* sin(θi)
+        z_line = radius * cos.(φ_curve)
+        lines!(
+            lscene,
+            x_line,
+            y_line,
+            z_line;
+            color=frame_color,
+            alpha=frame_alpha,
+            linewidth=frame_width,
+        )
+    end
+
+    # Latitude curves (equator already drawn above)
+    θ_curve = range(0, 2π; length=600)
+    for ϕ in [1, 3] * π / 4
+        x_ring = radius * sin(ϕ) .* cos.(θ_curve)
+        y_ring = radius * sin(ϕ) .* sin.(θ_curve)
+        z_ring = fill(radius * cos(ϕ), length(θ_curve))
+        lines!(
+            lscene,
+            x_ring,
+            y_ring,
+            z_ring;
+            color=frame_color,
+            alpha=frame_alpha,
+            linewidth=frame_width,
+        )
+    end
+
+    return nothing
+end
+
+"""
+    _add_bloch_labels!(lscene::LScene, label_size::Int64)
+
+Add standard Bloch sphere axis and basis state labels (`x`, `y`, `|0⟩`, `|1⟩`)
+to `lscene` with font size `label_size`.
+"""
+function _add_bloch_labels!(lscene::LScene, label_size::Int64)
+    labels = [
+        (L"x", Point3f(1.2, 0, 0)),
+        (L"y", Point3f(0, 1.2, 0)),
+        (L"|0\rangle", Point3f(0, 0, 1.2)),
+        (L"|1\rangle", Point3f(0, 0, -1.2)),
+    ]
+    for (label, pos) in labels
+        text!(
+            lscene,
+            label;
+            position=pos,
+            color="black",
+            fontsize=label_size,
+            align=(:center, :center),
+        )
+    end
+
+    return nothing
+end
+
+"""
+    _bloch_helper!(pos::GridPosition, reg::Union{BatchedArrayReg{2, ComplexF64, Transpose{ComplexF64, Matrix{ComplexF64}}}, BatchedArrayReg{2, ComplexF64, Matrix{ComplexF64}}}, point_size::Int64, label_size::Int64)
+
+Render a batched 1-qubit `Register` onto a Bloch sphere at grid position `pos`.
 """
 function _bloch_helper!(
     pos::GridPosition,
@@ -74,28 +190,51 @@ function _bloch_helper!(
         BatchedArrayReg{2, ComplexF64, Matrix{ComplexF64}},
     },
     point_size::Int64,
+    label_size::Int64,
 )
-    b = QT.Bloch()
-    points = zeros(Float64, (3, length(reg)))
+    lscene = LScene(pos; show_axis=false, scenekw=(clear=true,))
 
-    for (i, s) in reg.state |> eachcol |> enumerate
-        ψ = s[1] * QT.basis(2, 0) + s[2] * QT.basis(2, 1)
-        points[:, i] =
-            [
-                QT.expect(QT.sigmax(), ψ),
-                QT.expect(QT.sigmay(), ψ),
-                QT.expect(QT.sigmaz(), ψ),
-            ] |> real
+    cam3d!(lscene.scene; center=false)
+    cam = cameracontrols(lscene)
+    cam.fov[] = 12
+    update_cam!(lscene.scene, cam, deg2rad(30), deg2rad(30), 12)
+
+    _draw_bloch_sphere!(lscene)
+    _add_bloch_labels!(lscene, label_size)
+
+    n = length(reg)
+    points = zeros(Float64, 3, n)
+    for (i, s) in enumerate(eachcol(reg.state))
+        c = conj(s[1]) * s[2]
+        points[1, i] = 2 * real(c)
+        points[2, i] = 2 * imag(c)
+        points[3, i] = abs2(s[1]) - abs2(s[2])
     end
 
-    QT.add_points!(b, points)
-    b.point_size = [point_size]
+    # Sort by radial distance from origin so inner points render before outer ones
+    ds = vec(sqrt.(sum(abs2, points; dims=1)))
+    indperm = if !all(isapprox.(ds, ds[1]; rtol=1.0e-12))
+        sortperm(ds)
+    else
+        collect(1:n)
+    end
 
-    QT.render(b; location=pos)
+    scatter!(
+        lscene,
+        points[1, indperm],
+        points[2, indperm],
+        points[3, indperm];
+        color="blue",
+        markersize=point_size,
+        marker=:circle,
+        strokewidth=0.0,
+    )
+
+    return lscene
 end
 
 """
-    plot_bloch(dist::AbstractDist; square::Bool=false) -> CairoMakie.Figure
+    plot_bloch(dist::AbstractDist; square::Bool=false, background::Bool=true, point_size::Int64=3, label_size::Int64=20) -> CairoMakie.Figure
 
 Plot a 1-qubit state distribution `dist` on the Bloch sphere. Throws a
 `DomainError` if `dist.n_qubits != 1`.
@@ -106,12 +245,14 @@ Plot a 1-qubit state distribution `dist` on the Bloch sphere. Throws a
   - `square::Bool=false`: If `true`, enforce a 1:1 aspect ratio and hide axis decorations.
   - `background::Bool=true`: If `false`, make the figure background transparent.
   - `point_size::Int64=3`: Size of the points on the Bloch sphere.
+  - `label_size::Int64=20`: Font size of the `x`, `y`, and `|0⟩`/`|1⟩` labels.
 """
 function plot_bloch(
     dist::AbstractDist;
     square::Bool=false,
     background::Bool=true,
     point_size::Int64=3,
+    label_size::Int64=20,
 )
     dist.n_qubits != 1 && throw(
         DomainError(
@@ -126,7 +267,7 @@ function plot_bloch(
         Figure(; backgroundcolor=:transparent)
     end
 
-    _bloch_helper!(fig[1, 1], dist.register, point_size)
+    _bloch_helper!(fig[1, 1], dist.register, point_size, label_size)
 
     # To make the plot square and remove axes
     if square
@@ -145,7 +286,7 @@ function plot_bloch(
 end
 
 """
-    plot_bloch(; traj::AbstractTrajectory, title::String, ref_dist::Union{Nothing, AbstractDist}=nothing, ref_label::Union{Nothing, String}=nothing) -> CairoMakie.Figure
+    plot_bloch(; traj::AbstractTrajectory, title::String, ref_dist::Union{Nothing, AbstractDist}=nothing, ref_label::Union{Nothing, String}=nothing, point_size::Int64=3, label_size::Int64=20) -> CairoMakie.Figure
 
 Plot each step of a 1-qubit `traj` as a grid of Bloch spheres (up to 5 columns
 per row), optionally appending `ref_dist` with label `ref_label`.
@@ -156,6 +297,7 @@ function plot_bloch(;
     ref_dist::Union{Nothing, AbstractDist}=nothing,
     ref_label::Union{Nothing, String}=nothing,
     point_size::Int64=3,
+    label_size::Int64=20,
 )
     is_ref = !isnothing(ref_dist) && !isnothing(ref_label)
 
@@ -169,7 +311,7 @@ function plot_bloch(;
 
     for (t, dist) in enumerate(traj)
         row, col = coords(t)
-        _bloch_helper!(fig[row, col], dist.register, point_size)
+        _bloch_helper!(fig[row, col], dist.register, point_size, label_size)
         Label(
             fig[row, col, Top()];
             text=L"\textbf{Step $%$(t-1)$}",
@@ -180,7 +322,7 @@ function plot_bloch(;
 
     if is_ref
         row, col = coords(n_steps)
-        _bloch_helper!(fig[row, col], ref_dist.register, point_size)
+        _bloch_helper!(fig[row, col], ref_dist.register, point_size, label_size)
         Label(
             fig[row, col, Top()];
             text=L"\textbf{ %$ref_label }",
