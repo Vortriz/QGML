@@ -23,7 +23,7 @@ It implements state-vector simulation (via [Yao.jl](https://github.com/QuantumBF
 - **Quantum State Distributions**:
   - Built-in support for `HaarDist`, `ClusteredDist`, `CircleDist`, `QKRLocalizedDist`, `TFIMDist`, and `ArbitraryDist`.
 - **Visualization & Serialization**:
-  - Bloch sphere, QKR amplitude, TFIM magnetization, and training loss plots using `CairoMakie.jl` and `QuantumToolbox.jl`.
+  - Bloch sphere, QKR amplitude, TFIM magnetization, and training loss plots using `CairoMakie.jl`.
   - Model, parameter, and figure serialization (`save`).
 
 ## Quick Start

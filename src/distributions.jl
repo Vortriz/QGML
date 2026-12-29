@@ -97,7 +97,7 @@ Represents a distribution of Quantum Kicked Rotor (QKR) states that are dynamica
 @dist_struct QKRLocalizedDist
 
 @doc raw"""
-    gen_qkr_operator(; n_qubits::Int64, K::Float64, ħₛ::Float64, β::Float64)::AbstractQuantumObject{Operator}
+    gen_qkr_operator(; n_qubits::Int64, K::Float64, ħₛ::Float64, β::Float64)::Matrix{ComplexF64}
 
 Construct the Floquet evolution operator ``U`` of the Quantum Kicked Rotor (QKR) in the
 momentum basis of dimension ``N = 2^{\text{n\_qubits}}``:
@@ -115,14 +115,14 @@ where ``J_d`` is the Bessel function of the first kind of order ``d = m_2 - m_1`
 - `β::Float64`: Quasimomentum boundary phase in ``[0, 1)``.
 
 # Returns
-- `AbstractQuantumObject{Operator}`: The ``2^{\text{n\_qubits}} \times 2^{\text{n\_qubits}}`` Floquet unitary operator.
+- `Matrix{ComplexF64}`: The ``2^{\text{n\_qubits}} \times 2^{\text{n\_qubits}}`` Floquet unitary operator.
 """
 function gen_qkr_operator(;
     n_qubits::Int64,
     K::Float64,
     ħₛ::Float64,
     β::Float64,
-)::AbstractQuantumObject{Operator}
+)::Matrix{ComplexF64}
     dims = 2^n_qubits
     # Standard FFT-ordered momentum eigenvalues: [0, ..., N/2 - 1, -N/2, ..., -1]
     m_vec = [0:(dims/2-1); (-dims/2):-1]
@@ -135,7 +135,7 @@ function gen_qkr_operator(;
         U[idx] = ℯ^(-im / 2 * ħₛ * (m₂ + β)^2) * im^d * besselj(d, K / ħₛ)
     end
 
-    return QT.Qobj(U)
+    return U
 end
 
 @doc raw"""
@@ -174,7 +174,7 @@ function QKRLocalizedDist(;
             K=K[i],
             ħₛ=ħₛ[i],
             β=β,
-        ) |> QT.eigenstates |> evd -> evd.vectors
+        ) |> eigen |> evd -> evd.vectors
         for i in eachindex(K)
     )
     ensemble = reduce(hcat, ensemble_gen)
@@ -193,7 +193,7 @@ Represents a distribution of Transverse Field Ising Model (TFIM) states.
 @dist_struct TFIMDist
 
 @doc raw"""
-    gen_tfim_hamiltonian(; n_qubits::Int64, g::Float64)::AbstractQuantumObject{Operator}
+    gen_tfim_hamiltonian(; n_qubits::Int64, g::Float64)::Matrix{ComplexF64}
 
 Construct the 1D Transverse Field Ising Model (TFIM) Hamiltonian with open boundary
 conditions:
@@ -207,32 +207,27 @@ H_{\text{TFIM}} = -\sum_{i=1}^{n-1} Z_i Z_{i+1} - g \sum_{i=1}^{n} X_i
 - `g::Float64`: Transverse magnetic field coupling strength.
 
 # Returns
-- `AbstractQuantumObject{Operator}`: The ``2^{\text{n\_qubits}} \times 2^{\text{n\_qubits}}`` TFIM Hamiltonian operator.
+- `Matrix{ComplexF64}`: The ``2^{\text{n\_qubits}} \times 2^{\text{n\_qubits}}`` TFIM Hamiltonian operator.
 """
 function gen_tfim_hamiltonian(;
     n_qubits::Int64,
     g::Float64,
-)::AbstractQuantumObject{Operator}
-    H = QT.Qobj(
-        zeros(ComplexF64, (2^n_qubits, 2^n_qubits));
-        dims=Tuple(fill(2, n_qubits)),
-    )
+)::Matrix{ComplexF64}
+    H = zeros(ComplexF64, (2^n_qubits, 2^n_qubits))
 
-    partial_term_1 = vcat(
-        [QT.sigmaz(), QT.sigmaz()],
-        fill(QT.eye(2), n_qubits - 2),
-    )
-    partial_term_2 = vcat(
-        [QT.sigmax()],
-        fill(QT.eye(2), n_qubits - 1),
-    )
+    σx = ComplexF64[0 1; 1 0]
+    σz = ComplexF64[1 0; 0 -1]
+    I2 = Matrix{ComplexF64}(I, 2, 2)
+
+    partial_term_1 = vcat([σz, σz], fill(I2, n_qubits - 2))
+    partial_term_2 = vcat([σx], fill(I2, n_qubits - 1))
 
     # Shift two-site ZZ and single-site X operators across the chain (open boundaries)
     for i in 0:(n_qubits-2)
-        H -= reduce(QT.kron, circshift(partial_term_1, i))
+        H -= reduce(kron, circshift(partial_term_1, i))
     end
     for i in 0:(n_qubits-1)
-        H -= g * reduce(QT.kron, circshift(partial_term_2, i))
+        H -= g * reduce(kron, circshift(partial_term_2, i))
     end
 
     return H
@@ -255,7 +250,7 @@ function TFIMDist(;
     for (i, gᵢ) in enumerate(g)
         H = gen_tfim_hamiltonian(; n_qubits=n_qubits, g=gᵢ)
         # Extract the lowest-energy eigenstate (ground state)
-        ensemble[:, i] = QT.eigenstates(H).vectors[:, 1]
+        ensemble[:, i] = eigen(Hermitian(H)).vectors[:, 1]
     end
 
     return TFIMDist(ensemble)

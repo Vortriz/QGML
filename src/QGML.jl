@@ -22,9 +22,6 @@ using Bessels: besselj
 
 using LaTeXStrings
 using CairoMakie
-using QuantumToolbox:
-    QuantumToolbox as QT,
-    AbstractQuantumObject, Operator
 
 using ProgressLogging: @progress
 using PlutoSerialization
