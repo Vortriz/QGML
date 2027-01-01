@@ -51,9 +51,9 @@ Compute [`magnetization`](@ref) for each state in a batched `register` (moving
 data to CPU if necessary), returning a vector of length `register.nbatch`.
 """
 function magnetization(register::Register)
-    register = register |> cpu
+    state = parent(register.state) isa Array ? register.state : (register |> cpu).state
     magnetization_vals = zeros(Float64, register.nbatch)
-    for (i, ψ) in register.state |> eachcol |> enumerate
+    for (i, ψ) in state |> eachcol |> enumerate
         magnetization_vals[i] = magnetization(ψ)
     end
 

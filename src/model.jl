@@ -27,7 +27,7 @@ end
 export train
 
 """
-    train(ansatz::AbstractAnsatz, config::TrainConfig; params::Matrix{Float64}, optimizer::Optimisers.AbstractRule, callback=(loss, step) -> nothing) -> Tuple{Vector{Vector{Float64}}, Matrix{Float64}}
+    train(ansatz::AbstractAnsatz, config::TrainConfig; params::Matrix{Float64}, optimizer::Optimisers.AbstractRule, callback=(loss) -> nothing) -> Tuple{Vector{Vector{Float64}}, Matrix{Float64}}
 
 Train a sequential quantum generative model over `config.T` steps by minimizing
 the 1-Wasserstein distance between generated and target state ensembles.
@@ -61,7 +61,7 @@ function train(
     config::TrainConfig;
     params::Matrix{Float64},
     optimizer::Optimisers.AbstractRule,
-    callback=(loss, step) -> nothing,
+    callback=(loss) -> nothing,
 )
     params = deepcopy(params)
     loss_history = [zeros(Float64, n) for n in config.epoch_schedule]
