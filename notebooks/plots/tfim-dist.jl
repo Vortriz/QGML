@@ -25,17 +25,12 @@ begin
     using PlutoSerialization
     using Statistics
     using LaTeXStrings
-
-    # Legacy tfim-dist checkpoints were serialized under the old package name "GQML"
-    let old_id = Base.PkgId(Base.UUID("b07192c8-6623-4550-9f76-7af2dcc596be"), "GQML")
-        Base.loaded_modules[old_id] = QGML
-    end
 end
 
 # ╔═╡ 92663433-36de-434a-9358-ce6991745b50
 begin
     set_theme!(theme_latexfonts())
-    update_theme!(; fontsize=20)
+    update_theme!(; fontsize=22)
     palette = Makie.wong_colors()
 
     models_n6 = [
@@ -61,6 +56,17 @@ function load_tfim_result(m)
 
     init_dist = config.trajectory[begin]
     target_dist = config.trajectory[end]
+
+    w0 = wasserstein_distance(
+        init_dist.register.state,
+        target_dist.register.state;
+        β=0.01,
+        max_iter=500,
+        L=1,
+    )
+    pushfirst!(train_mean, w0)
+    pushfirst!(train_std, 0.0)
+
     gen_traj = inference(ansatz, config, init_dist, params)
 
     eval_loss = [
@@ -74,7 +80,7 @@ function load_tfim_result(m)
             β=0.01,
             max_iter=500,
             L=1,
-        ) for t in 1:config.T
+        ) for t in 0:config.T
     ]
 
     return (
@@ -101,22 +107,22 @@ end;
 begin
     function plot_losses!(ax, results)
         for r in results
-            ts = 1:r.T
+            ts = 0:r.T
             errorbars!(
                 ax,
                 ts,
                 r.train_mean,
                 r.train_std;
-                color=(r.color, 1.0),
+                color=r.color,
                 whiskerwidth=6,
             )
             scatterlines!(
                 ax,
                 ts,
                 r.train_mean;
-                color=(r.color, 0.7),
+                color=(r.color, 0.6),
                 marker=r.marker,
-                markersize=12,
+                markersize=14,
                 label="$(r.name) (train)",
             )
             scatterlines!(
@@ -129,7 +135,7 @@ begin
                 markercolor=:transparent,
                 strokecolor=r.color,
                 strokewidth=1.5,
-                markersize=12,
+                markersize=14,
                 label="$(r.name) (eval)",
             )
         end
@@ -178,7 +184,12 @@ begin
         titlealign=:left,
         xlabel=L"t",
         ylabel=L"W_2^2",
-        xticks=1:max_T_n6,
+        xlabelfont=:bold,
+        ylabelfont=:bold,
+        xticks=0:max_T_n6,
+        yticks=LogTicks(-3:0),
+        yminorticksvisible=true,
+        yminorticks=IntervalsBetween(9),
         yscale=log10,
     )
     ax12 = Axis(
@@ -198,7 +209,12 @@ begin
         titlealign=:left,
         xlabel=L"t",
         ylabel=L"W_2^2",
-        xticks=1:result_n9.T,
+        xlabelfont=:bold,
+        ylabelfont=:bold,
+        xticks=0:result_n9.T,
+        yticks=LogTicks(-3:0),
+        yminorticksvisible=true,
+        yminorticks=IntervalsBetween(9),
         yscale=log10,
     )
     ax22 = Axis(
@@ -219,10 +235,10 @@ begin
 
     linkyaxes!(ax11, ax21)
 
-    axislegend(ax11; position=:lb, labelsize=14)
-    axislegend(ax12; position=:lt, labelsize=14)
-    axislegend(ax21; position=:lb, labelsize=14)
-    axislegend(ax22; position=:lt, labelsize=14)
+    axislegend(ax11; position=:lb, labelsize=16)
+    axislegend(ax12; position=:lt, labelsize=16)
+    axislegend(ax21; position=:lb, labelsize=16)
+    axislegend(ax22; position=:lt, labelsize=16)
 
     fig
 end
