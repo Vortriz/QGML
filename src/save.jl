@@ -59,3 +59,13 @@ Log the optimizer configuration to a `TensorBoardLogger.TBLogger`. Implemented b
 the `QGMLTensorBoardLoggerExt` extension when `TensorBoardLogger` is loaded.
 """
 function log_optim end
+
+"""
+    load_loss_history(reader) -> Vector{Vector{Float64}}
+
+Deserialize the `loss` tag from a saved `TensorBoardLogger.TBReader`, grouped
+into a vector of per-step loss vectors according to `epoch_schedule`.
+Implemented by the `QGMLTensorBoardLoggerExt` extension when
+`TensorBoardLogger` is loaded.
+"""
+function load_loss_history end
